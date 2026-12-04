@@ -6,7 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Ollama
 OLLAMA_URL_BASE = "http://127.0.0.1:11434"
 OLLAMA_URL_CHAT = "/api/chat"
-LLM_MODEL = "bianca_v0.2"
+LLM_MODEL = "bianca_v0.3"
 
 # Kokoro (TTS)
 KOKORO_MODEL_PATH = BASE_DIR / "models" / "kokoro" / "kokoro-v1.0.int8.onnx"
@@ -52,7 +52,7 @@ TTS_NUM_THREADS = None
 
 # Stop phrases (interrupting her while she talks)
 STOP_LISTENING_ENABLED = True
-STOP_CALIBRATION_SECONDS = 0.8    # learn her own loudness first
+STOP_CALIBRATION_SECONDS = 1.6    # learn her own loudness first
 
 STOP_LEVEL_MULTIPLIER = 1.5       # you must be this much louder than her echo
 

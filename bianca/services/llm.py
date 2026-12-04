@@ -132,6 +132,7 @@ async def generate_stream(messages: list[dict], request_id: str):
     started = perf_counter()
     first_piece_ms = None
     received_text = False
+    thinking_chars = 0
 
     log_event(
         "chat_stream_started",
@@ -154,6 +155,7 @@ async def generate_stream(messages: list[dict], request_id: str):
                     "messages": messages,
                     "stream": True,
                     "keep_alive": -1,
+                    "think": False,
                     "options": options,
                 },
             ) as response:
@@ -166,6 +168,10 @@ async def generate_stream(messages: list[dict], request_id: str):
                     data = json.loads(line)
 
                     piece = data.get("message", {}).get("content", "")
+
+                    thinking_chars += len(
+                        data.get("message", {}).get("thinking", "")
+                    )
 
                     if piece:
                         if first_piece_ms is None:
@@ -195,6 +201,7 @@ async def generate_stream(messages: list[dict], request_id: str):
                                 data.get("prompt_eval_duration", 0) / 1_000_000, 2
                             ),
                             generated_tokens=tokens,
+                            thinking_chars=thinking_chars,
                             tokens_per_second=(
                                 round(tokens / (generation_ms / 1000), 2)
                                 if generation_ms > 0
@@ -242,6 +249,7 @@ async def warm_up():
                     "stream": False,
                     "keep_alive": -1,
                     "options": {**options, "num_predict": 1},
+                    "think": False,
                 },
             )
     except httpx.HTTPError as error:
