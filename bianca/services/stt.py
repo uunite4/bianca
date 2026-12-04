@@ -35,7 +35,7 @@ def transcribe(whisper_model):
     segments, info = whisper_model.transcribe(
         audio_16k,
         language="en",
-        beam_size=5,
+        beam_size=1,
         vad_filter=True
     )
 

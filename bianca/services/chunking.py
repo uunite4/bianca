@@ -13,6 +13,8 @@ MAX_CHUNK_CHARS = 80
 # sentence is split at its commas into pieces of about this size.
 FIRST_CHUNK_MAX_CHARS = 45
 
+FIRST_CLAUSE_MIN_CHARS = 14
+
 _CLAUSE_BOUNDARY = re.compile(r"(?<=[,;:])\s+")
 
 # A boundary is whitespace after . ! ? or a line break.
@@ -80,6 +82,17 @@ async def sentence_stream(pieces):
 
             if match is None:
                 break
+
+            if first_chunk and len(buffer) >= FIRST_CLAUSE_MIN_CHARS:
+                clause_match = _CLAUSE_BOUNDARY.search(buffer)
+                if clause_match is not None:
+                    clause_text = clean_for_speech(buffer[:clause_match.start()])
+                    if len(clause_text) >= FIRST_CLAUSE_MIN_CHARS:
+                        buffer = buffer[clause_match.end():]
+                        first_chunk = False
+                        for piece in split_long_chunk(clause_text, FIRST_CHUNK_MAX_CHARS):
+                            yield piece
+                        continue
 
             sentence = clean_for_speech(buffer[:match.start()])
             buffer = buffer[match.end():]
