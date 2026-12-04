@@ -61,8 +61,10 @@ def transcribe_audio(whisper_model, audio):
     segments, info = whisper_model.transcribe(
         audio,
         language="en",
-        beam_size=5,
+        beam_size=3,
         vad_filter=True,
+        condition_on_previous_text=False,
+        no_speech_threshold=0.6,
     )
 
     text = " ".join(

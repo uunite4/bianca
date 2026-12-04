@@ -28,6 +28,8 @@ from bianca.logging_config import logger, log_event
 from bianca.services.wakeword import load_model
 from bianca.services.assistant import assistant_loop
 
+from bianca.services.agent_bridge import BiancaAgentBridge
+
 import os
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
@@ -62,6 +64,7 @@ async def main():
             whisper=None,
             stop_whisper=None,
             wakeword_model=None,
+            agent_bridge=None,
             conversation_messages=[],
             conversation_lock=asyncio.Lock(),
         )
@@ -151,7 +154,8 @@ async def main():
         started = perf_counter()
         logger.info("Warming up...")
 
-        await llm.warm_up()
+        app.state.agent_bridge = BiancaAgentBridge()
+        await app.state.agent_bridge.warm_up()
         tts_service.synthesize(app.state.tts, "Hello there.")
 
         log_event(
@@ -173,6 +177,10 @@ async def main():
             app.state.tts.voices.close()
             app.state.tts = None
             logger.info("Bianca's voice has been unloaded.")
+
+        if app.state.agent_bridge is not None:
+            await app.state.agent_bridge.close()
+            app.state.agent_bridge = None
 
         # Release references to the other models.
         app.state.whisper = None

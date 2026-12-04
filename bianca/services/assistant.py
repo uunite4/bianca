@@ -22,6 +22,7 @@ async def assistant_loop(app, stop_event):
     stop_whisper_model = app.state.stop_whisper
     tts_model = app.state.tts
     messages = app.state.conversation_messages
+    agent_bridge = app.state.agent_bridge
 
     log_event("assistant_started")
 
@@ -61,6 +62,7 @@ async def assistant_loop(app, stop_event):
                         messages,
                         audio,
                         stop_whisper_model,
+                        agent_bridge=agent_bridge,
                     )
 
                 log_event(

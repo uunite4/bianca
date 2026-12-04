@@ -37,6 +37,17 @@ END_PHRASES = {
     "thank you so much",
 }
 
+from .agent_bridge import BiancaAgentBridge
+
+_default_bridge: BiancaAgentBridge | None = None
+
+def _get_bridge(agent_bridge: BiancaAgentBridge | None) -> BiancaAgentBridge:
+    global _default_bridge
+    if agent_bridge is not None:
+        return agent_bridge
+    if _default_bridge is None:
+        _default_bridge = BiancaAgentBridge()
+    return _default_bridge
 
 def is_end_conversation_phrase(text):
     """Check whether the user wants to end the conversation."""
@@ -73,6 +84,7 @@ async def process_turn(
     messages: list[dict],
     audio,
     stop_whisper_model=None,
+    agent_bridge: BiancaAgentBridge | None = None,
 ):
     request_started = perf_counter()
 
@@ -146,7 +158,15 @@ async def process_turn(
             raw_parts.append(piece)
             yield piece
 
-    pieces = record(llm.generate_stream(conversation_messages, request_id))
+    bridge = _get_bridge(agent_bridge)
+
+    delta_stream = bridge.stream_turn(
+        user_text,
+        messages,
+        request_id,
+        raw_parts=raw_parts,
+    )
+    pieces = record(delta_stream)
     sentences = sentence_stream(pieces)
 
     reply, was_interrupted = await speak_stream(
