@@ -36,9 +36,10 @@ def build_write_note_tool(notes_path: Path = DEFAULT_NOTES_PATH) -> Tool:
         "function": {
             "name": "write_note",
             "description": (
-                "Append a short note or reminder to Bianca's local notes file. "
-                "Use this when the user asks to take a note, jot something down, "
-                "or save a note for later."
+                "Save a note or reminder right now to Bianca's local notes file. "
+                "Call this immediately when asked to take a note, jot something down,"
+                "or save a reminder for a future day or time—include any mentioned day "
+                "or time inside the note text rather than waiting."
             ),
             "parameters": {
                 "type": "object",

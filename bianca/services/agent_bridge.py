@@ -12,6 +12,7 @@ from ..config import (
     BASE_DIR,
     LLM_MODEL,
     OLLAMA_URL_BASE,
+    ENABLED_TOOLS,
 )
 from ..logging_config import log_event
 from ..tools.simple_notes import register_notes_tool
@@ -23,11 +24,8 @@ DEFAULT_WORKSPACE_PATH = BASE_DIR / "data" / "workspace"
 _STREAM_SENTINEL = object()
 
 SPEAKER_RUNTIME_RULES = """
-Spoken room-assistant rules:
-- Reply in plain spoken text only—no markdown, bullet points, numbered lists, or emojis.
-- Keep sentences well-punctuated with proper capitalization and a space after punctuation.
-- Keep answers concise and natural for speech unless asked for detail.
-- When asked to write, save, or jot down a note, call write_note immediately with a clear summary rather than asking extra clarifying questions first.
+Plain spoken text only—no markdown, lists, emojis, or raw tool syntax.
+Never mention reply length or apologize for how short or long a reply is.
 """.strip()
 
 
@@ -94,6 +92,15 @@ class BiancaAgentBridge:
 
         # Register custom tools directly onto AgentLoop's own Tools registry
         register_notes_tool(self.agent.tools)
+
+        # Keep only explicitly allowed tools so prompts stay lean and fast
+        if hasattr(self.agent.tools, "_tools") and isinstance(self.agent.tools._tools, dict):
+            allowed = set(ENABLED_TOOLS)
+            self.agent.tools._tools = {
+                name: tool
+                for name, tool in self.agent.tools._tools.items()
+                if name in allowed
+            }
 
     async def warm_up(self) -> None:
         """Warm the provider and agent loop so turn 1 is fast."""

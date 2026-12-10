@@ -71,3 +71,8 @@ STOP_WHISPER_THREADS = 2           # CPU threads for it, so it can't hog the mac
 
 GATE_POLL_SECONDS = 0.2     # how often the start gate re-checks while waiting
 GATE_ASSUMED_CHARS = 60     # guess for the next sentence's length (see step 2)
+
+# TOOLS
+ENABLED_TOOLS = [
+    "write_note",
+]
