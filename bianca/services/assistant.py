@@ -9,7 +9,7 @@ from ..logging_config import log_event
 from ..config import FOLLOW_UP_TIMEOUT
 
 
-async def assistant_loop(app, stop_event):
+async def assistant_loop(app):
     """
     Main assistant loop:
 
@@ -17,11 +17,13 @@ async def assistant_loop(app, stop_event):
     -> repeat or return to wake-word listening.
     """
 
+    # Step 1: Collect all services and shared state needed by the loop.
     model = app.state.wakeword_model
     whisper_model = app.state.whisper
     stop_whisper_model = app.state.stop_whisper
     tts_model = app.state.tts
     messages = app.state.conversation_messages
+    stop_event = app.stop_event
 
     log_event("assistant_started")
 
@@ -30,10 +32,7 @@ async def assistant_loop(app, stop_event):
 
     while not stop_event.is_set():
         try:
-            # --------------------------------
-            # 1. WAIT FOR THE WAKE WORD
-            # --------------------------------
-
+            # Step 2: Wait in a worker thread until someone says "Bianca".
             audio = await run_in_threadpool(
                 wakeword.listen_for_command,
                 model,
@@ -48,17 +47,17 @@ async def assistant_loop(app, stop_event):
 
             log_event("wakeword_command_captured")
 
-            # --------------------------------
-            # 2. PROCESS COMMAND AND FOLLOW-UPS
-            # --------------------------------
-
+            # Step 3: Process the command and any accepted follow-ups.
             while audio.size > 0 and not stop_event.is_set():
 
                 async with app.state.conversation_lock:
+                    # Step 3.1: Run one complete transcription/reply/playback turn.
                     result = await conversation.process_turn(
                         whisper_model,
                         tts_model,
                         messages,
+                        app.ollama,
+                        app.playback,
                         audio,
                         stop_whisper_model,
                     )
@@ -71,15 +70,11 @@ async def assistant_loop(app, stop_event):
                 if stop_event.is_set():
                     break
 
-                # Don't enter follow-up mode if transcription
-                # was empty or processing did not complete.
+                # Step 3.2: Enter follow-up mode only after a completed turn.
                 if result["status"] != "completed":
                     break
 
-                # --------------------------------
-                # 3. WAIT FOR A FOLLOW-UP
-                # --------------------------------
-
+                # Step 3.3: Wait briefly for speech without another wake word.
                 audio = await run_in_threadpool(
                     wakeword.listen_for_follow_up,
                     stop_event,
@@ -96,6 +91,7 @@ async def assistant_loop(app, stop_event):
             raise
 
         except Exception as error:
+            # Step 4: Log loop errors and pause before trying again.
             log_event(
                 "assistant_error",
                 error=str(error),

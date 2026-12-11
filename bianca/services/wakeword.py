@@ -4,18 +4,19 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
-import sounddevice as sd
-from scipy.signal import resample_poly
+
 from openwakeword.model import Model
 
-from ..config import MICROPHONE_ID, WAKEWORD_MODEL_PATH as MODEL_PATH
+from ..config import WAKEWORD_MODEL_PATH as MODEL_PATH
 from ..logging_config import log_event
-
-INPUT_SAMPLE_RATE = 48000
-WAKEWORD_SAMPLE_RATE = 16000
-
-FRAME_DURATION = 0.08
-INPUT_FRAME_SIZE = 3840
+from .audio import (
+    FRAME_DURATION,
+    INPUT_SAMPLE_RATE,
+    WAKEWORD_SAMPLE_RATE,
+    microphone_stream,
+    read_resampled_frame,
+    rms_volume,
+)
 
 WAKEWORD_THRESHOLD = 0.5
 
@@ -36,6 +37,7 @@ SPEECH_FRAMES_REQUIRED = 2
 def load_model():
     """Load Bianca's custom wake-word model."""
 
+    # Step 1: Verify the custom wake-word model exists.
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             f"Wake-word model not found: {MODEL_PATH}"
@@ -47,35 +49,6 @@ def load_model():
     )
 
 
-def _read_frame(stream, stop_event):
-    """Read and resample one 80 ms microphone frame."""
-
-    if stop_event is not None and stop_event.is_set():
-        return None
-
-    frame, overflowed = stream.read(INPUT_FRAME_SIZE)
-
-    if stop_event is not None and stop_event.is_set():
-        return None
-
-    if overflowed:
-        print("Warning: microphone input overflowed")
-
-    frame = frame[:, 0]
-
-    return resample_poly(
-        frame,
-        up=1,
-        down=3,
-    ).astype(np.float32)
-
-
-def _get_volume(audio):
-    """Calculate the RMS volume of an audio frame."""
-
-    return float(np.sqrt(np.mean(audio ** 2)))
-
-
 def _capture_until_silence(
     stream,
     initial_frames,
@@ -83,6 +56,7 @@ def _capture_until_silence(
     silence_threshold,
 ):
     """Record speech until silence or the maximum duration."""
+    # Step 2: Initialize the audio buffer and silence counter.
 
     command_frames = list(initial_frames)
 
@@ -94,15 +68,16 @@ def _capture_until_silence(
     recording_started = perf_counter()
     reason = "unknown"
 
+    # Step 3: Keep recording until silence or the duration limit.
     while True:
-        frame = _read_frame(stream, stop_event)
+        frame = read_resampled_frame(stream, stop_event)
 
         if frame is None:
             return np.array([], dtype=np.float32)
 
         command_frames.append(frame.copy())
 
-        volume = _get_volume(frame)
+        volume = rms_volume(frame)
 
         if volume < silence_threshold:
             silence_frames += 1
@@ -140,6 +115,7 @@ def listen_for_command(model, stop_event=None):
     Returns mono float32 audio sampled at 16 kHz.
     """
 
+    # Step 4: Keep a short pre-roll buffer around the wake word.
     pre_roll_frames = int(
         PRE_ROLL_DURATION / FRAME_DURATION
     )
@@ -148,17 +124,13 @@ def listen_for_command(model, stop_event=None):
 
     print("Waiting for Bianca...")
 
-    with sd.InputStream(
-        samplerate=INPUT_SAMPLE_RATE,
-        channels=1,
-        dtype="float32",
-        blocksize=INPUT_FRAME_SIZE,
-        device=MICROPHONE_ID,
-    ) as stream:
+    # Step 5: Open the microphone and search for "Bianca".
+    with microphone_stream() as stream:
 
         # Phase 1: Wait for the wake word.
+        # Step 5.1: Convert each frame and query openWakeWord.
         while True:
-            audio_16k = _read_frame(stream, stop_event)
+            audio_16k = read_resampled_frame(stream, stop_event)
 
             if audio_16k is None:
                 return np.array([], dtype=np.float32)
@@ -187,6 +159,7 @@ def listen_for_command(model, stop_event=None):
                 break
 
         # Phase 2: Capture the command.
+        # Step 5.2: Capture the user's command after detection.
         print("Recording command...")
 
         return _capture_until_silence(
@@ -205,6 +178,7 @@ def listen_for_follow_up(stop_event=None, timeout=10.0):
     Returns empty audio if the timeout expires.
     """
 
+    # Step 6: Prepare a short pre-roll and follow-up timeout.
     pre_roll_frames = int(
         FOLLOW_UP_PRE_ROLL_DURATION / FRAME_DURATION
     )
@@ -215,13 +189,8 @@ def listen_for_follow_up(stop_event=None, timeout=10.0):
         f"Listening for a follow-up ({timeout:.0f}s)..."
     )
 
-    with sd.InputStream(
-        samplerate=INPUT_SAMPLE_RATE,
-        channels=1,
-        dtype="float32",
-        blocksize=INPUT_FRAME_SIZE,
-        device=MICROPHONE_ID,
-    ) as stream:
+    # Step 7: Open the microphone and measure the noise floor.
+    with microphone_stream() as stream:
 
         waiting_started = perf_counter()
 
@@ -229,6 +198,7 @@ def listen_for_follow_up(stop_event=None, timeout=10.0):
         speech_frames = 0
 
         # Phase 1: Wait for the user to start speaking.
+        # Step 7.1: Detect sustained louder-than-noise speech.
         while True:
             if stop_event is not None and stop_event.is_set():
                 return np.array([], dtype=np.float32)
@@ -237,12 +207,12 @@ def listen_for_follow_up(stop_event=None, timeout=10.0):
                 print("Follow-up window expired.")
                 return np.array([], dtype=np.float32)
 
-            audio_16k = _read_frame(stream, stop_event)
+            audio_16k = read_resampled_frame(stream, stop_event)
 
             if audio_16k is None:
                 return np.array([], dtype=np.float32)
 
-            volume = _get_volume(audio_16k)
+            volume = rms_volume(audio_16k)
 
             audio_buffer.append(audio_16k.copy())
 

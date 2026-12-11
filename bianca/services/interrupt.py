@@ -3,10 +3,7 @@ from collections import deque
 from time import perf_counter
 
 import numpy as np
-import sounddevice as sd
-
 from ..config import (
-    MICROPHONE_ID,
     STOP_CALIBRATION_SECONDS,
     STOP_LEVEL_MULTIPLIER,
     STOP_MIN_LEVEL,
@@ -18,12 +15,11 @@ from ..config import (
     STOP_DEBUG_LEVELS,
 )
 from ..logging_config import log_event
-from .wakeword import (
-    INPUT_SAMPLE_RATE,
-    INPUT_FRAME_SIZE,
+from .audio import (
     FRAME_DURATION,
-    _read_frame,
-    _get_volume,
+    microphone_stream,
+    read_resampled_frame,
+    rms_volume,
 )
 
 # Whole-word phrases (lowercase, no punctuation). "stop" also covers
@@ -52,9 +48,11 @@ def find_stop_phrase(text: str, spoken_text: str = ""):
     Phrases that Bianca is saying herself (`spoken_text`) don't count.
     """
 
+    # Step 1: Normalize the heard words and Bianca's recent text.
     heard = f" {_words(text)} "
     own = f" {_words(spoken_text)} "
 
+    # Step 2: Prefer longer phrases and reject phrases Bianca said herself.
     for phrase in sorted(STOP_PHRASES, key=len, reverse=True):
         needle = f" {phrase} "
 
@@ -96,18 +94,14 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
     cancel_event is set (she finished talking).
     """
 
+    # Step 3: Create pre-roll, calibration, and capture limits.
     pre_roll = deque(maxlen=int(0.4 / FRAME_DURATION))
     calibration_frames = int(STOP_CALIBRATION_SECONDS / FRAME_DURATION)
     min_capture_frames = int(STOP_MIN_CAPTURE_SECONDS / FRAME_DURATION)
     max_capture_frames = int(STOP_MAX_CAPTURE_SECONDS / FRAME_DURATION)
 
-    with sd.InputStream(
-        samplerate=INPUT_SAMPLE_RATE,
-        channels=1,
-        dtype="float32",
-        blocksize=INPUT_FRAME_SIZE,
-        device=MICROPHONE_ID,
-    ) as stream:
+    # Step 4: Open the microphone and calibrate against Bianca's playback.
+    with microphone_stream() as stream:
 
         echo_peak = 0.0        # how loud Bianca herself sounds in the mic
         frames_seen = 0
@@ -116,16 +110,17 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
         window_max = 0.0
 
         while True:
-            frame = _read_frame(stream, cancel_event)
+            frame = read_resampled_frame(stream, cancel_event)
 
             if frame is None:
                 return False
 
-            volume = _get_volume(frame)
+            volume = rms_volume(frame)
             pre_roll.append(frame.copy())
             frames_seen += 1
 
             # Phase 1: learn how loud she is.
+            # Step 4.1: Learn the normal echo volume.
             if frames_seen <= calibration_frames:
                 echo_peak = min(max(echo_peak, volume), STOP_MAX_LEVEL)
 
@@ -154,6 +149,7 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
                 window_max = 0.0
 
             # Phase 2: wait for something clearly louder than her.
+            # Step 4.2: Ignore normal echo and cooldown noise.
             if volume < threshold or perf_counter() < cooldown_until:
                 loud_frames = 0
 
@@ -165,6 +161,7 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
 
             loud_frames += 1
 
+            # Step 4.3: Require sustained loud activity before capturing.
             if loud_frames < STOP_SPEECH_FRAMES:
                 continue
 
@@ -176,18 +173,19 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
 
             # Phase 3: record the whole phrase (at least a minimum length,
             # so a pause after "Bianca," doesn't cut it off).
+            # Step 5: Capture enough audio to transcribe a short phrase.
             captured = list(pre_roll)
             peak_volume = volume
             quiet_frames = 0
 
             for i in range(max_capture_frames):
-                frame = _read_frame(stream, cancel_event)
+                frame = read_resampled_frame(stream, cancel_event)
 
                 if frame is None:
                     return False
 
                 captured.append(frame.copy())
-                level = _get_volume(frame)
+                level = rms_volume(frame)
                 peak_volume = max(peak_volume, level)
 
                 quiet_frames = quiet_frames + 1 if level < threshold else 0
@@ -198,6 +196,7 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
             audio = np.concatenate(captured)
 
             whisper_started = perf_counter()
+            # Step 6: Transcribe the clip and match it against stop phrases.
             heard = _transcribe(whisper_model, audio)
             whisper_ms = round((perf_counter() - whisper_started) * 1000, 2)
 

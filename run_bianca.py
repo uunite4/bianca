@@ -2,10 +2,9 @@ import faulthandler
 faulthandler.enable()
 import asyncio
 import signal
-import threading
 import onnxruntime as ort
 from time import perf_counter
-from types import SimpleNamespace
+from starlette.concurrency import run_in_threadpool
 
 from kokoro_onnx import Kokoro
 from faster_whisper import WhisperModel
@@ -21,8 +20,8 @@ from bianca.config import (
     STOP_WHISPER_THREADS,
 )
 
-from bianca.services import llm
 from bianca.services import tts as tts_service
+from bianca.app import App
 
 from bianca.logging_config import logger, log_event
 from bianca.services.wakeword import load_model
@@ -31,6 +30,7 @@ from bianca.services.assistant import assistant_loop
 import os
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
+# Step 1: Create the Kokoro text-to-speech service.
 def load_tts():
     """Load Kokoro, optionally with a fixed number of CPU threads."""
 
@@ -55,21 +55,11 @@ def load_tts():
     )
 
 async def main():
-    # Shared application state used by the assistant services.
-    app = SimpleNamespace(
-        state=SimpleNamespace(
-            tts=None,
-            whisper=None,
-            stop_whisper=None,
-            wakeword_model=None,
-            conversation_messages=[],
-            conversation_lock=asyncio.Lock(),
-        )
-    )
+    # Step 1: Initialize the application and shared shutdown event.
+    app = App()
+    stop_event = app.stop_event
 
-    # A thread-safe signal used to stop microphone listening.
-    stop_event = threading.Event()
-
+    # Step 2: Handle termination requests from Ctrl+C or SIGTERM.
     def request_shutdown(signum, frame):
         logger.info("Shutdown requested.")
         stop_event.set()
@@ -82,7 +72,9 @@ async def main():
         signal.signal(signal.SIGTERM, request_shutdown)
 
     try:
-        # 1. Load Kokoro.
+        # Step 3: Load all models and services.
+
+        # Step 3.1: Load Kokoro and its voice model.
         started = perf_counter()
         logger.info("Loading Bianca's voice...")
 
@@ -90,12 +82,12 @@ async def main():
 
         log_event(
             "tts_loaded",
-            startup_duration_ms=round(
+            duration_ms=round(
                 (perf_counter() - started) * 1000, 2
             ),
         )
 
-        # 2. Load Whisper.
+        # Step 3.2: Load the main Whisper speech-recognition model.
         started = perf_counter()
         logger.info("Loading Whisper...")
 
@@ -107,12 +99,12 @@ async def main():
 
         log_event(
             "stt_loaded",
-            startup_duration_ms=round(
+            duration_ms=round(
                 (perf_counter() - started) * 1000, 2
             ),
         )
 
-        # 2b. Load a small, fast Whisper just for the stop phrases.
+        # Step 3.3: Load a smaller Whisper model for stop phrase detection.
         if STOP_WHISPER_MODEL:
             started = perf_counter()
             logger.info("Loading the stop-phrase listener...")
@@ -126,12 +118,12 @@ async def main():
 
             log_event(
                 "stop_whisper_loaded",
-                startup_duration_ms=round(
+                duration_ms=round(
                     (perf_counter() - started) * 1000, 2
                 ),
             )
 
-        # 3. Load the custom wake-word model.
+        # Step 3.4: Load the custom Bianca wake-word model.
         started = perf_counter()
         logger.info("Loading Bianca's wake-word model...")
 
@@ -139,7 +131,7 @@ async def main():
 
         log_event(
             "wakeword_loaded",
-            startup_duration_ms=round(
+            duration_ms=round(
                 (perf_counter() - started) * 1000, 2
             ),
         )
@@ -147,34 +139,46 @@ async def main():
         if stop_event.is_set():
             return
 
-        # 4. Warm up, so the first real question isn't slow.
+        # Step 4: Warm up Ollama and Kokoro before the first real request.
         started = perf_counter()
         logger.info("Warming up...")
 
-        await llm.warm_up()
+        await app.ollama.warm_up()
         tts_service.synthesize(app.state.tts, "Hello there.")
 
         log_event(
             "warmup_done",
-            startup_duration_ms=round(
+            duration_ms=round(
                 (perf_counter() - started) * 1000, 2
             ),
         )
 
-        # 5. Start the assistant.
-        await assistant_loop(app, stop_event)
+        # Step 4.1: Open the speaker once and reuse it for every reply.
+        started = perf_counter()
+        await run_in_threadpool(app.playback.open)
+        log_event(
+            "playback_stream_ready",
+            duration_ms=round((perf_counter() - started) * 1000, 2),
+        )
 
+        # Step 5: Start the wake-word and conversation loop.
+        await assistant_loop(app)
+
+    # Step 6: Shut down safely after normal exit or an error.
     finally:
-        # Ensure the microphone listener receives the stop signal.
+        # Step 6.1: Stop any microphone listener still waiting.
         stop_event.set()
 
-        # Release Kokoro resources.
+        # Step 6.2: Close the persistent speaker stream.
+        await run_in_threadpool(app.playback.close)
+
+        # Step 6.3: Release Kokoro's loaded voice resources.
         if app.state.tts is not None:
             app.state.tts.voices.close()
             app.state.tts = None
             logger.info("Bianca's voice has been unloaded.")
 
-        # Release references to the other models.
+        # Step 6.4: Release references to the remaining models.
         app.state.whisper = None
         app.state.stop_whisper = None
         app.state.wakeword_model = None

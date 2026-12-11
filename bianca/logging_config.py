@@ -2,6 +2,7 @@ import logging
 import sys
 
 class BiancaFormatter(logging.Formatter):
+    # Step 1: Define terminal colors and readable event names.
 
     COLORS = {
         "INFO": "\033[92m",      # Green
@@ -35,17 +36,20 @@ class BiancaFormatter(logging.Formatter):
     }
 
     def format(self, record):
+        # Step 2: Add a timestamp and resolve the event label.
         timestamp = (
             f"{self.formatTime(record, '%H:%M:%S')}"
             f".{int(record.msecs):03d}"
         )
 
+        # Step 3: Read extra structured fields from the event.
         data = getattr(record, "event_data", {})
         event = record.getMessage()
 
         name = self.EVENT_NAMES.get(event, event.upper())
         color = self.COLORS.get(record.levelname, "")
 
+        # Step 4: Format selected duration, token, text, and error fields.
         details = []
 
         duration = (
@@ -82,6 +86,7 @@ class BiancaFormatter(logging.Formatter):
 
 
 def configure_logging():
+    # Step 5: Configure the named logger with one readable console handler.
     logger = logging.getLogger("bianca")
     logger.setLevel(logging.INFO)
     logger.handlers.clear()
@@ -99,4 +104,5 @@ logger = configure_logging()
 
 
 def log_event(event: str, **data):
+    # Step 6: Send structured key/value data through the logger.
     logger.info(event, extra={"event_data": data})

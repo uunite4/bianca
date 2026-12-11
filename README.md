@@ -9,3 +9,8 @@ This project contains all the code for **Bianca's operation**. This is currently
 3. You also need to download the kokoro models (`kokoro-v1.0.onnx` and `voices-v1.0.bin`) and put them in `models/kokoro/`
 
 4. To start Bianca, run the `run_bianca.py` python script.
+
+## Architecture
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the runtime flow, service responsibilities,
+shared application state, concurrency model, and Ollama/audio boundaries.
