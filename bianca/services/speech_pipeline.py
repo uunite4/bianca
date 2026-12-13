@@ -19,7 +19,7 @@ from ..config import (
     TTS_IDLE_RATIO,
     TTS_SAMPLE_RATE,
 )
-from ..logging_config import log_event
+from ..logging_config import log_event, txt_log
 
 
 def write_blocks(stream, samples, abort_flag):
@@ -131,6 +131,7 @@ class StreamingSpeechPipeline:
 
         if index == 0:
             log_event("time_to_first_audio", time_to_first_audio_ms=self.at_ms())
+            txt_log("Bianca is speaking.", {"TTFA_ms": self.at_ms()})
         self.playback_started.set()
 
         try:
@@ -334,6 +335,7 @@ class StreamingSpeechPipeline:
                     chunks_played=self.played,
                     at_ms=self.at_ms(),
                 )
+                txt_log("Bianca got interrupted.", None)
                 self.abort_audio.set()
                 self.audio_queue.put_nowait(None)
                 producer.cancel()

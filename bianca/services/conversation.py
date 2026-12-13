@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from . import stt
 from .chunking import sentence_stream
 from .speech_pipeline import StreamingSpeechPipeline
-from ..logging_config import log_event
+from ..logging_config import log_event, txt_log
 
 
 END_PHRASES = {
@@ -96,6 +96,8 @@ async def process_turn(
         history_messages=len(messages),
     )
 
+    txt_log("User message", {"": user_text})
+
     # Step 5.3: Create the conversation payload for Ollama.
     request_id = str(uuid.uuid4())[:8]
     conversation_messages = [
@@ -133,6 +135,7 @@ async def process_turn(
 
     total_ms = round((perf_counter() - request_started) * 1000, 2)
     log_event("conversation_turn_completed", total_duration_ms=total_ms)
+    txt_log("Bianca finished speaking.", {"reply": reply, "ms": total_ms})
 
     status = (
         "interrupted"

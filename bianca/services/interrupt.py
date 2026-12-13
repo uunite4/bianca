@@ -14,7 +14,7 @@ from ..config import (
     STOP_COOLDOWN_SECONDS,
     STOP_DEBUG_LEVELS,
 )
-from ..logging_config import log_event
+from ..logging_config import log_event, txt_log
 from .audio import (
     FRAME_DURATION,
     microphone_stream,
@@ -170,7 +170,6 @@ def listen_for_stop(whisper_model, cancel_event, get_spoken_text):
                 level=round(volume, 4),
                 threshold=round(threshold, 4),
             )
-
             # Phase 3: record the whole phrase (at least a minimum length,
             # so a pause after "Bianca," doesn't cut it off).
             # Step 5: Capture enough audio to transcribe a short phrase.

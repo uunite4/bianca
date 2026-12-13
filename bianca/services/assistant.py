@@ -4,7 +4,7 @@ import asyncio
 from starlette.concurrency import run_in_threadpool
 
 from . import wakeword, conversation
-from ..logging_config import log_event
+from ..logging_config import log_event, txt_log
 
 from ..config import FOLLOW_UP_TIMEOUT
 
@@ -46,6 +46,7 @@ async def assistant_loop(app):
                 continue
 
             log_event("wakeword_command_captured")
+            txt_log("Wake word detected.", None)
 
             # Step 3: Process the command and any accepted follow-ups.
             while audio.size > 0 and not stop_event.is_set():

@@ -1,0 +1,73 @@
+[20:01:11] Starting Bianca...
+[20:01:23] Bianca is ready.  ms=12057.77
+[20:01:26] Wake word detected.
+[20:01:27] User message  =Bianco, what's up?
+[20:01:34] Bianca is speaking.  TTFA_ms=8656.45
+[20:01:42] Bianca finished speaking.  reply=Hey there, nothing much is up. I am here and ready to help you. What can I do for you right now?  ms=16017.35
+[20:01:46] Bianca shut down.
+[15:30:34] Starting Bianca...
+[15:30:47] Bianca is ready.  ms=13134.96
+[15:30:50] Wake word detected.
+[15:30:51] User message  =Bianco, what's up?
+[15:30:58] Bianca is speaking.  TTFA_ms=8373.03
+[15:31:03] Bianca finished speaking.  reply=Hey there. I am just here waiting for your instructions. What can I do for you right now?  ms=13044.25
+[15:31:08] User message  =Can you explain how a window is made?
+[15:31:11] Bianca is speaking.  TTFA_ms=4123.25
+[15:31:15] Bianca got interrupted.
+[15:31:15] Bianca finished speaking.  reply=Sure Boss. Windows are usually made from glass. They are often set into a frame.  ms=7673.49
+[15:31:22] Wake word detected.
+[15:31:23] User message  =can you explain how a lamp works?
+[15:31:26] Bianca is speaking.  TTFA_ms=3931.03
+[15:31:32] Bianca finished speaking.  reply=Yes Sir. A lamp uses a bulb to create light. Electricity flows through the bulb to make it glow.  ms=9289.1
+[15:31:36] User message  =Thanks, Bianca.
+[15:31:39] Bianca is speaking.  TTFA_ms=3092.25
+[15:31:42] Bianca finished speaking.  reply=No prob. Happy to help whenever you need anything.  ms=6082.42
+[15:31:52] Wake word detected.
+[15:31:53] User message  =what do you think about politics?
+[15:31:55] Bianca is speaking.  TTFA_ms=3004.26
+[15:32:03] Bianca finished speaking.  reply=Hmm, I don't really have personal opinions on politics. I can give you information on different political topics if you want.  ms=11326.64
+[15:32:10] User message  =What are some political topics I should be interested in?
+[15:32:14] Bianca is speaking.  TTFA_ms=4255.2
+[15:32:19] Bianca finished speaking.  reply=Sure Boss. You could look into current news events. You could also check out different political viewpoints.  ms=9532.84
+[15:32:25] User message  =Give me some of those viewpoint.
+[15:32:29] Bianca is speaking.  TTFA_ms=4505.5
+[15:32:36] Bianca finished speaking.  reply=Yes Sir. Some viewpoints focus on economic policies. Others focus on social issues. You can read articles to get a better sense of each one.  ms=12230.68
+[15:32:41] User message  =What is the latest data you have?
+[15:32:44] Bianca is speaking.  TTFA_ms=3676.26
+[15:32:49] Bianca finished speaking.  reply=I don't have access to the latest real-time data. My knowledge is based on what I was trained on.  ms=8741.99
+[15:32:54] User message  =Thanks Bianca.
+[15:32:57] Bianca is speaking.  TTFA_ms=3933.98
+[15:33:00] Bianca finished speaking.  reply=You are welcome. Let me know if anything else pops into your head.  ms=7286.93
+[15:33:03] Bianca shut down.
+[16:32:38] Starting Bianca...
+[16:32:52] Bianca is ready.  ms=14146.03
+[16:32:56] Wake word detected.
+[16:32:57] User message  =what's up?
+[16:33:02] Bianca is speaking.  TTFA_ms=5677.38
+[16:33:06] Bianca finished speaking.  reply=Hey there. Nothing much is up right now. What can I do for you, Sir?  ms=9337.37
+[16:33:12] User message  =Can you explain how a computer works?
+[16:33:15] Bianca is speaking.  TTFA_ms=4427.93
+[16:33:22] Bianca finished speaking.  reply=Sure Boss. A computer takes in data. It processes that data using the CPU. Then it gives you an output.  ms=10932.82
+[16:33:29] Wake word detected.
+[16:33:29] User message  =Thanks Bianca.
+[16:33:32] Bianca is speaking.  TTFA_ms=3830.37
+[16:33:36] Bianca finished speaking.  reply=No prob. Happy to help out. Let me know if you have any other questions.  ms=7957.58
+[16:33:59] Wake word detected.
+[16:33:59] User message  =how does a lamp work?
+[16:34:03] Bianca is speaking.  TTFA_ms=4219.54
+[16:34:08] Bianca got interrupted.
+[16:34:08] Bianca finished speaking.  reply=Yeah, a lamp uses electricity to create light. It has a bulb that glows when power is applied.  ms=9064.89
+[16:34:14] Bianca shut down.
+[16:35:53] Starting Bianca...
+[16:36:02] Bianca is ready.  ms=9105.37
+[16:36:09] Wake word detected.
+[16:36:10] User message  =what's up?
+[16:36:18] Bianca is speaking.  TTFA_ms=8739.52
+[16:36:22] Bianca finished speaking.  reply=Hey there Boss. I am just here waiting for your instructions. What's on your mind right now?  ms=13572.17
+[16:36:27] User message  =explain how a lamp works.
+[16:36:32] Bianca is speaking.  TTFA_ms=5633.84
+[16:36:36] Bianca got interrupted.
+[16:36:36] Bianca finished speaking.  reply=Sure Boss. A lamp uses a light bulb to produce light. Electricity flows through the bulb and makes it glow.  ms=9848.81
+[16:36:44] Bianca shut down.
+[17:09:21] Starting Bianca...
+[17:09:27] Bianca shut down.

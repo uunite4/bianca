@@ -23,7 +23,7 @@ from bianca.config import (
 from bianca.services import tts as tts_service
 from bianca.app import App
 
-from bianca.logging_config import logger, log_event
+from bianca.logging_config import logger, log_event, txt_log
 from bianca.services.wakeword import load_model
 from bianca.services.assistant import assistant_loop
 
@@ -73,6 +73,8 @@ async def main():
 
     try:
         # Step 3: Load all models and services.
+        txt_log("Starting Bianca...", None)
+        completeLoad = perf_counter()
 
         # Step 3.1: Load Kokoro and its voice model.
         started = perf_counter()
@@ -162,6 +164,8 @@ async def main():
         )
 
         # Step 5: Start the wake-word and conversation loop.
+        txt_log("Bianca is ready.", {"ms": round((perf_counter() - completeLoad) * 1000, 2)})
+
         await assistant_loop(app)
 
     # Step 6: Shut down safely after normal exit or an error.
@@ -183,6 +187,7 @@ async def main():
         app.state.stop_whisper = None
         app.state.wakeword_model = None
 
+        txt_log("Bianca shut down.", None)
         log_event("bianca_shutdown_complete")
 
 

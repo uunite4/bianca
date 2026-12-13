@@ -1,0 +1,19 @@
+{
+    "status": "OFF",
+    "state": "Idle",
+    "wakeword": "Bianca",
+    "tools": [
+        {
+            "name": "write_note",
+            "status": "ON"
+        },
+        {
+            "name": "web_search",
+            "status": "ON"
+        },
+        {
+            "name": "memory",
+            "status": "ON"
+        }
+    ]
+}

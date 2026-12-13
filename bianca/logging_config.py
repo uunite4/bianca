@@ -1,5 +1,7 @@
 import logging
 import sys
+import json
+from datetime import datetime
 
 class BiancaFormatter(logging.Formatter):
     # Step 1: Define terminal colors and readable event names.
@@ -106,3 +108,38 @@ logger = configure_logging()
 def log_event(event: str, **data):
     # Step 6: Send structured key/value data through the logger.
     logger.info(event, extra={"event_data": data})
+
+def txt_log(event: str, data: dict):
+    time = datetime.now().strftime("%H:%M:%S")
+    logtxt = f"[{time}] {event}"
+    if (data is not None):
+        for key, value in data.items():
+            logtxt += f"  {key}={value}"
+
+    with open("bianca/dashboard/logs.txt", "a") as f:
+        f.write(logtxt + "\n")
+
+    # step 7: update the state.json file
+    with open("bianca/dashboard/state.json", "r") as f:
+        state = json.load(f)
+
+    match event:
+        case "Starting Bianca...":
+            state["status"] = "Loading..."
+        case "Bianca is ready.":
+            state["status"] = "ON"
+            state["state"] = "Idle"
+        case "Wake word detected.":
+            state["state"] = "Listening"
+        case "User message":
+            state["state"] = "Thinking"
+        case "Bianca is speaking.":
+            state["state"] = "Speaking"
+        case "Bianca finished speaking.":
+            state["state"] = "Idle"
+        case "Bianca shut down.":
+            state["status"] = "OFF"
+            state["state"] = "Idle"
+
+    with open("bianca/dashboard/state.json", "w", encoding="utf-8") as file:
+        json.dump(state, file, indent=4)

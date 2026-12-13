@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap"
+      rel="stylesheet"
+    />
+    <title>Bianca Dashboard</title>
+    <style>
+      :root {
+        --bg-color: #1a1a1a;
+        --text-color: #fff;
+        --card-bg-color: #242424;
+        --highlight: #6e6e6e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: "Rubik", sans-serif;
+      }
+      .top-cont {
+        display: flex;
+        width: 90%;
+        height: 90%;
+        min-height: 0;
+        gap: 1em;
+      }
+      .child-cont {
+        flex: 1;
+        /* background-color: #881010; */
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
+        justify-content: center;
+        min-height: 0;
+      }
+      .card {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: inherit;
+        background-color: var(--card-bg-color);
+        border: 1px solid var(--highlight);
+      }
+      .logs {
+        flex: 1;
+        width: 100%;
+        max-height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        background-color: var(--card-bg-color);
+        border-radius: inherit;
+        padding: 10px;
+
+        scrollbar-color: var(--highlight) transparent;
+        scrollbar-width: thin;
+      }
+      .modelfile {
+        flex: 1;
+        width: 100%;
+        max-height: 90%;
+        min-height: 0;
+        overflow-y: auto;
+        background-color: var(--card-bg-color);
+        border-radius: inherit;
+        padding: 10px;
+
+        scrollbar-color: var(--highlight) transparent;
+        scrollbar-width: thin;
+      }
+      .log-entry {
+        margin: 0 0 5px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-cont">
+      <div class="cards-cont child-cont">
+        <div class="card">
+          <h2 id="status">Bianca is ON</h2>
+          <p id="state">Current State: wake word listening \ Followup \ OFF</p>
+          <p id="wakeword">Active wake word: Bianca</p>
+        </div>
+        <div id="tools" class="card">
+          <h2 class="card-title">Bianca's Tools</h2>
+          <p>Note writing: ON / OFF</p>
+          <p>Web Searching: ON / OFF</p>
+          <p>Memory: ON / OFF</p>
+        </div>
+      </div>
+      <div class="logs-cont child-cont">
+        <div id="logs-container" class="logs"></div>
+      </div>
+      <div class="modelfile-cont child-cont">
+        <div id="modelfile" class="modelfile"></div>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>
